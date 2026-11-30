@@ -16,12 +16,18 @@ cd "$(dirname "$0")/.."
 # HBASE_LINE=1 (default): the HBase 1.4 server and the HBase 1.4 client that ships.
 # HBASE_LINE=2: an HBase 2.x server and the HBase 2.5 client (mvn -Phbase-2), to prove the client migration against a
 # 2.x server. A 2.x client cannot talk to the 1.4 server of the real cluster, so this is a preparation, not what ships.
+# SPARK3=1 adds the spark-3 profile: Spark 3.5 and Scala 2.12 (with HBASE_LINE=2 and JDK 17 this is the target stack
+# of an EMR 7 cluster). MVN_EXTRA_ARGS adds Maven arguments, e.g. -Dmaven.compiler.release=8 when running on JDK 17.
 HBASE_LINE="${HBASE_LINE:-1}"
+PROFILES=""
 case "$HBASE_LINE" in
-  1) COMPOSE_FILE=docker/local/docker-compose.yml;        CONTAINER=sales-hbase;  MVN_PROFILE=() ;;
-  2) COMPOSE_FILE=docker/local/docker-compose-hbase2.yml; CONTAINER=sales-hbase2; MVN_PROFILE=(-Phbase-2) ;;
+  1) COMPOSE_FILE=docker/local/docker-compose.yml;        CONTAINER=sales-hbase ;;
+  2) COMPOSE_FILE=docker/local/docker-compose-hbase2.yml; CONTAINER=sales-hbase2; PROFILES="hbase-2" ;;
   *) echo "HBASE_LINE must be 1 or 2" >&2; exit 2 ;;
 esac
+if [ "${SPARK3:-0}" = "1" ]; then PROFILES="${PROFILES:+$PROFILES,}spark-3"; fi
+MVN_PROFILE=()
+if [ -n "$PROFILES" ]; then MVN_PROFILE=("-P$PROFILES"); fi
 COMPOSE=(docker compose -f "$COMPOSE_FILE")
 CLASSES=(com.example.salesbatch.common.HBaseSalesRepositoryRealTest com.example.salesbatch.spark.SalesAggregatorHBaseTest)
 MODULES=(common spark-job)
@@ -67,8 +73,9 @@ if ! (exec 3<>/dev/tcp/host.docker.internal/16020) 2>/dev/null; then
   exit 2
 fi
 
-echo "== running the integration tests (HBase line $HBASE_LINE)"
-mvn -B test ${MVN_PROFILE[@]+"${MVN_PROFILE[@]}"} -pl "$(IFS=,; echo "${MODULES[*]}")" \
+echo "== running the integration tests (HBase line $HBASE_LINE, profiles: ${PROFILES:-none})"
+# shellcheck disable=SC2086 # MVN_EXTRA_ARGS is meant to split into arguments
+mvn -B test ${MVN_PROFILE[@]+"${MVN_PROFILE[@]}"} ${MVN_EXTRA_ARGS:-} -pl "$(IFS=,; echo "${MODULES[*]}")" \
   -Dtest="$(IFS=,; echo "${CLASSES[*]}")" -DfailIfNoTests=false
 
 echo "== checking that nothing was skipped"
