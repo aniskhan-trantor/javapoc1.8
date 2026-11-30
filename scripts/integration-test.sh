@@ -30,6 +30,8 @@ case "$HBASE_LINE" in
   *) echo "HBASE_LINE must be 1 or 2" >&2; exit 2 ;;
 esac
 if [ "${SPARK3:-0}" = "1" ]; then PROFILES="${PROFILES:+$PROFILES,}spark-3"; fi
+# EMR7=1 adds the emr7 profile LAST (pins of EMR 7.14.0: Spark 3.5.8, Hadoop 3.4.2, HBase 2.6.4, ZooKeeper 3.9.3).
+if [ "${EMR7:-0}" = "1" ]; then PROFILES="${PROFILES:+$PROFILES,}emr7"; fi
 MVN_PROFILE=()
 if [ -n "$PROFILES" ]; then MVN_PROFILE=("-P$PROFILES"); fi
 COMPOSE=(docker compose -f "$COMPOSE_FILE")

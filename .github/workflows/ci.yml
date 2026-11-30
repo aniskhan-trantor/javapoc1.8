@@ -131,3 +131,26 @@ jobs:
         run: mvn -B test -Pspark-3,hbase-2 -pl common,spark-job -Dmaven.compiler.release=8
       - name: The real batch path on the target stack (Spark 3.5 job, HBase 2.5 client, HBase 2.x server)
         run: HBASE_LINE=2 SPARK3=1 MVN_EXTRA_ARGS=-Dmaven.compiler.release=8 bash scripts/integration-test.sh
+
+  # EXPERIMENT for the cut-over to EMR 7: the exact versions of EMR 7.14.0 (Spark 3.5.8, Hadoop 3.4.2, HBase client
+  # 2.6.4, ZooKeeper 3.9.3) on JDK 17, to measure which of them work with this code before they are pinned in the
+  # cut-over PR. Not required and non-blocking: a red result is data. The CI HBase server is 2.1.3 (the newest image
+  # available), not the cluster's 2.6.4.
+  emr7-pins:
+    name: emr7-pins (EMR 7.14.0 versions, experiment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Let the name HBase advertises (host.docker.internal) resolve to this machine
+        run: echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
+      - name: Unit tests with the EMR 7.14.0 pins on JDK 17 (no HBase running, so its tests skip)
+        run: mvn -B test -Phbase-2,spark-3,emr7 -pl common,spark-job -Dmaven.compiler.release=8
+      - name: The real batch path with the EMR 7.14.0 pins (HBase 2.x server)
+        run: HBASE_LINE=2 SPARK3=1 EMR7=1 MVN_EXTRA_ARGS=-Dmaven.compiler.release=8 bash scripts/integration-test.sh

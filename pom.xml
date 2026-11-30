@@ -133,5 +133,20 @@
         <hadoop.version>3.3.6</hadoop.version>
       </properties>
     </profile>
+    <profile>
+      <!-- EMR 7.14.0 exactly (AWS application versions page, 2026-11-30): Spark 3.5.8, Hadoop 3.4.2, HBase 2.6.4,
+           ZooKeeper 3.9.3. Scala is not listed there; Spark 3.5 builds default to Scala 2.12.
+           Use it ON TOP of the others, and keep it last in this file so its pins win:
+             mvn -Phbase-2,spark-3,emr7 ...
+           An experiment to measure which of the cluster's exact versions work with this code (CI job emr7-pins);
+           the cut-over PR pins what was measured. NOT what ships. -->
+      <id>emr7</id>
+      <properties>
+        <spark.version>3.5.8</spark.version>
+        <hadoop.version>3.4.2</hadoop.version>
+        <hbase.version>2.6.4</hbase.version>
+        <zookeeper.version>3.9.3</zookeeper.version>
+      </properties>
+    </profile>
   </profiles>
 </project>
