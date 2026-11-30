@@ -88,6 +88,19 @@ class SalesAggregatorDiagnosticTest {
         println("DIAG: count with the CompareOperator RowFilter constructor = " +
           newCtor.map(f => rows(Some(f)).count().toString).getOrElse("n/a (HBase 1.x)"))
       } finally sc.stop()
+
+      // The hypothesis: Spark 3 drops splits of length 0 (spark.hadoopRDD.ignoreEmptySplits=true by default).
+      val sc2 = new SparkContext(new SparkConf().setMaster("local[2]").setAppName("diag2").set("spark.ui.enabled", "false")
+        .set("spark.hadoopRDD.ignoreEmptySplits", "false"))
+      try {
+        val conf = HBaseConfiguration.create()
+        conf.set(TableInputFormat.INPUT_TABLE, SalesSchema.RAW_TABLE)
+        val scan = new Scan()
+        scan.addFamily(SalesSchema.RAW_CF)
+        conf.set(TableInputFormat.SCAN, TableMapReduceUtil.convertScanToString(scan))
+        val rdd = sc2.newAPIHadoopRDD(conf, classOf[TableInputFormat], classOf[ImmutableBytesWritable], classOf[Result])
+        println("DIAG: with ignoreEmptySplits=false: partitions = " + rdd.getNumPartitions + ", count (whole table) = " + rdd.count())
+      } finally sc2.stop()
     } finally {
       cleanUp()
       repo.close()

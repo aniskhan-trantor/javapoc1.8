@@ -34,7 +34,12 @@ object SalesAggregator {
     require(args.length == 1 && args(0).matches("\\d{8}"), "Usage: SalesAggregator <yyyyMMdd>")
     val date = args(0)
 
-    val sc = new SparkContext(new SparkConf().setAppName("SalesAggregator-" + date))
+    // Spark 3 defaults spark.hadoopRDD.ignoreEmptySplits to true and drops every split whose length is 0. HBase reports
+    // a region's length from its store files, so a table whose data is still only in the memstore (freshly written)
+    // has length 0 and the job would silently read no rows. Spark 2.4 (the default there is false) is unaffected;
+    // setting it explicitly is harmless there. See JAVAPOC-20.
+    val sc = new SparkContext(new SparkConf().setAppName("SalesAggregator-" + date)
+      .set("spark.hadoopRDD.ignoreEmptySplits", "false"))
     try {
       val aggregated = aggregate(readRaw(sc, date))
       val written = writeAgg(sc, aggregated)
