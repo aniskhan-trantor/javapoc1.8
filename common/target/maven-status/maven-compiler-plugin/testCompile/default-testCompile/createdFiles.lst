@@ -1,0 +1,5 @@
+com\example\salesbatch\common\HBaseSalesRepositoryRealTest.class
+com\example\salesbatch\common\HBaseTablesTest.class
+com\example\salesbatch\common\HBaseSalesRepositoryTest.class
+com\example\salesbatch\common\RecordsTest.class
+com\example\salesbatch\common\RowKeysTest.class

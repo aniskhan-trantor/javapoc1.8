@@ -1,0 +1,7 @@
+com\example\salesbatch\common\RowKeys.class
+com\example\salesbatch\common\AggRecord.class
+com\example\salesbatch\common\SalesSchema.class
+com\example\salesbatch\common\HBaseSalesRepository.class
+com\example\salesbatch\common\SalesRecord.class
+com\example\salesbatch\common\SalesRepository.class
+com\example\salesbatch\common\HBaseTables.class
