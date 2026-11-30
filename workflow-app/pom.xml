@@ -19,6 +19,10 @@
              client's log4j calls go through log4j-over-slf4j below. (spark-job keeps log4j: Spark 2.4 needs it.) -->
         <exclusion><groupId>log4j</groupId><artifactId>log4j</artifactId></exclusion>
         <exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-log4j12</artifactId></exclusion>
+        <!-- HBase 2.6 / Hadoop 3.4 bring reload4j, the maintained fork of log4j 1.2, with its own slf4j binding: it
+             clashes with log4j-over-slf4j ("Detected both log4j-over-slf4j.jar AND bound slf4j-reload4j.jar"). -->
+        <exclusion><groupId>ch.qos.reload4j</groupId><artifactId>reload4j</artifactId></exclusion>
+        <exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-reload4j</artifactId></exclusion>
       </exclusions>
     </dependency>
     <dependency>
@@ -121,8 +125,10 @@
                   <excludes>
                     <exclude>log4j:log4j</exclude>
                     <exclude>org.slf4j:slf4j-log4j12</exclude>
+                    <exclude>ch.qos.reload4j:reload4j</exclude>
+                    <exclude>org.slf4j:slf4j-reload4j</exclude>
                   </excludes>
-                  <message>log4j 1.2 must not be on workflow-app's classpath; use logback (log4j-over-slf4j bridges old callers).</message>
+                  <message>log4j 1.2 and its fork reload4j must not be on workflow-app's classpath; use logback (log4j-over-slf4j bridges old callers).</message>
                 </bannedDependencies>
               </rules>
             </configuration>
