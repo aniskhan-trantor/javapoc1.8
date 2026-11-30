@@ -13,6 +13,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Maven Central sometimes drops a download on the hosted runners ("Could not transfer artifact ... from/to central"),
+# which gave false reds on required checks twice (runs for 177bcdb and 740e0e0; a re-run fixed each). Retry harder and
+# do not reuse stale pooled connections. Every mvn in these jobs, including the one in scripts/integration-test.sh,
+# reads MAVEN_OPTS.
+env:
+  MAVEN_OPTS: -Dmaven.wagon.http.retryHandler.count=5 -Dmaven.wagon.http.retryHandler.requestSentEnabled=true -Dmaven.wagon.httpconnectionManager.ttlSeconds=25
+
 jobs:
   # The required check. Java 8 is the target of the batch job's cluster (EMR 5.36).
   test:
