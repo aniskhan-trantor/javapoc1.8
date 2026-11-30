@@ -2,16 +2,16 @@
 
 A sales-batch workflow application. You upload a sales CSV, and the app:
 
-1. loads it into **HBase 1.4**,
-2. runs a **Spark 2.4 (Scala 2.11)** job that aggregates it,
+1. loads it into **HBase 2.x**,
+2. runs a **Spark 3.5 (Scala 2.12)** job that aggregates it,
 3. waits for a **manager approval**,
 4. writes `report-<businessDate>.csv`.
 
 | Layer | Technology |
 |---|---|
 | API and workflow | Java 8, Spring MVC 5.3, Activiti 5.22, embedded Jetty |
-| Batch job | Scala 2.11 on Spark 2.4.8 (target runtime: EMR 5.36) |
-| Storage | HBase 1.4 (runs in Docker) |
+| Batch job | Scala 2.12 on Spark 3.5.8 (target runtime: EMR 7.14.0) |
+| Storage | HBase 2.x (runs in Docker) |
 | UI | Angular 20 |
 
 This README gets you from a clean machine to a running, debuggable system in VS Code.
@@ -68,7 +68,7 @@ You need about **6 GB of free RAM**, **10 GB of disk** and internet access for t
 
 | # | Tool | Version | Download | Notes |
 |---|---|---|---|---|
-| 1 | **JDK 8** | Temurin 8 (8u4xx) | https://adoptium.net/temurin/releases/?version=8 | **Must be 8.** Newer JDKs break this dependency set. Choose the `.msi` installer and tick **Set JAVA_HOME variable** and **Add to PATH** |
+| 1 | **JDK 8** | Temurin 8 (8u4xx) | https://adoptium.net/temurin/releases/?version=8 | The CI baseline. JDK 11 and 17 also pass the tests (see section 13). Choose the `.msi` installer and tick **Set JAVA_HOME variable** and **Add to PATH** |
 | 2 | **Apache Maven** | 3.6 or newer (3.9.9 tested) | https://maven.apache.org/download.cgi | Unzip, then add its `bin` folder to `PATH` |
 | 3 | **Node.js** | **20.19 or newer** (24.14 tested) | https://nodejs.org (LTS) | Angular 20 does not work on Node 12 to 18. Check with `node -v` |
 | 4 | **Docker** | Docker Desktop or Rancher Desktop | https://www.docker.com/products/docker-desktop/ | Must be **running**. Allow about 4 GB of memory for it |
@@ -153,7 +153,7 @@ It does six things and stops with a clear message if one fails:
 | Step | What it does |
 |---|---|
 | 1 | Checks JDK 8, Maven, Node, Docker (and that Docker is running) |
-| 2 | Builds the Docker image `salesbatch-runtime` (Java 8 + Spark 2.4.8; the first build downloads about 230 MB) |
+| 2 | Builds the Docker image `salesbatch-runtime` (Java 17 + Spark 3.5.8; the first build downloads about 400 MB) |
 | 3 | `mvn package` for the Java and Scala code, and writes `target/local-classpath.txt` |
 | 4 | `npm ci` in `ui/` |
 | 5 | Writes `.vscode/settings.json` for your machine (skipped if the file already exists) |
@@ -460,7 +460,7 @@ Then use the launch configuration **Debug app (Postgres + Docker Spark cluster)*
 | `Could not find or load main class RiskCanvas\...` | A `-D` option contained a path with a space and was split. Do not put `${workspaceFolder}` paths in `vmArgs` |
 | `Missing spark-job/target/local-classpath.txt` | Run the `mvn ... dependency:build-classpath` command (3.2) |
 | `TransportTimeoutException` popup | Keep `"console": "internalConsole"` in `launch.json` |
-| `InaccessibleObjectException` or cglib errors at startup | The app is running on Java 9+. Keep `javaExec` and `java.configuration.runtimes` pointing at JDK 8, and start VS Code after setting `JAVA_HOME` |
+| `InaccessibleObjectException` or cglib errors at startup | An old Spring or a stale build on Java 9+ (Spring 5.3 fixed this). Rebuild with `mvn clean`, and keep `javaExec` and `java.configuration.runtimes` pointing at one JDK |
 | UI shows another app, or the port is in use | The UI uses port 4300 (`ui/angular.json`) |
 | API fails at startup with an HBase error | HBase is not ready or not running. `docker ps`, wait a minute; ports 2181, 16000, 16020 must be published |
 | Run is `FAILED` with a connection error to `host.docker.internal` | HBase is down, or the name does not resolve. See the hosts-file note in section 9 |
@@ -484,7 +484,7 @@ Then use the launch configuration **Debug app (Postgres + Docker Spark cluster)*
 | `spark-job/` | Scala Spark job, built as a fat jar |
 | `workflow-app/` | Spring MVC + Activiti on embedded Jetty: REST API, Swagger UI, process definition. `LocalDebugServer` (in `src/test`) is the entry point used for local debugging |
 | `ui/` | Angular 20 front end (`proxy.conf.json` forwards `/batches` and `/data` to `localhost:8081`) |
-| `docker/` | `Dockerfile` (Java 8 + Spark 2.4.8), and `local/docker-compose.yml` for HBase and the Spark cluster |
+| `docker/` | `Dockerfile` (Java 17 + Spark 3.5.8), and `local/docker-compose.yml` for HBase and the Spark cluster |
 | `sample-data/` | Example CSV files |
 | `scripts/` | `fix-bloop.js`, `write-vscode-settings.ps1` |
 | `.vscode/` | `launch.json`, `extensions.json`, and `settings.json` (machine specific, written by setup) |
@@ -502,33 +502,34 @@ Notes:
 
 ## 13. Java 17
 
-The project builds and ships on Java 8. Part of it already runs on JDK 11 and 17:
+The code is compiled with `--release 8` and tested on JDK 8, 11 and 17 (the required CI jobs `test` and `java-compat`). The
+batch job targets the stack of **EMR 7.14.0**: Spark 3.5.8, Scala 2.12, Hadoop 3.4.2, HBase 2.6.4 (client), ZooKeeper
+3.9.3, on Corretto 17. The versions are pinned in the root `pom.xml`.
 
-| Module | Runs on JDK 11 and 17 | Checked by |
-|---|---|---|
-| `common` | Yes, compiled with `--release 8` | the `java-compat` pipeline job (JDK 11 and 17) |
-| `workflow-app` | Yes, compiled with `--release 8` | the `java-compat` pipeline job (JDK 11 and 17) |
-| `spark-job` | Not yet | the `spark-java-compat` job, which does not block the pipeline and is expected to fail |
+| Module | JDK 8 | JDK 11 and 17 | Checked by |
+|---|---|---|---|
+| `common` | Yes | Yes | `test`, `java-compat` |
+| `workflow-app` | Yes | Yes | `test`, `java-compat` |
+| `spark-job` | Yes | Yes | `test`, `java-compat`, and `integration` (a real HBase 2.x with the real Spark job) |
 
 ### Run the tests on JDK 17
 
 With `JAVA_HOME` pointing at a JDK 17 (check with `java -version`):
 
 ```
-mvn -B test -pl common,workflow-app -Dmaven.compiler.release=8
+mvn -B test -pl common,spark-job,workflow-app -Dmaven.compiler.release=8
 ```
 
-### Why `spark-job` cannot run on JDK 11 or 17 yet
+The real batch path against a real HBase is `bash scripts/integration-test.sh` (see its header).
 
-`spark-job` uses Spark 2.4 (2.4.8) and Scala 2.11. Spark 2.4 reads class files with an old ASM, and its tests fail with "Unsupported class file major version" (55 on JDK 11, 61 on JDK 17). The target cluster, EMR 5.36, runs Java 8, so the job keeps running on Java 8 there. Moving it needs a newer Spark and an EMR release with Java 17, a decision outside this repository.
+### Things to know about this stack
 
-### The target stack, and moving the cluster
-
-The whole stack for an EMR 7 cluster (JDK 17, Spark 3.5, Scala 2.12, HBase 2.x client) is prepared behind the opt-in
-Maven profiles `hbase-2` and `spark-3` and checked in CI (`integration-hbase2`, `target-stack-jdk17`), but it does not
-ship: the cluster (EMR 5.36) runs Java 8, Spark 2.4 and HBase 1.4, and an HBase 2 client cannot talk to an HBase 1 server.
-The steps for the day the cluster moves, and the pitfalls already measured, are in
-[docs/emr7-migration.md](docs/emr7-migration.md).
+- **`spark.hadoopRDD.ignoreEmptySplits=false`** is set by the job on purpose. Spark 3 defaults it to true and drops splits of
+  length 0, and HBase reports memstore-only regions as length 0, so without it the job silently reads no rows.
+- **ZooKeeper 3.5+** is needed by the HBase 2 client. On the cluster, Spark supplies its own ZooKeeper: check which one wins.
+- **The previous cluster** (EMR 5.36: Spark 2.4.8, Scala 2.11, HBase 1.4.13) is rebuilt from the tag `emr5-final`. A 2.x
+  HBase client cannot talk to an HBase 1.x server.
+- The runbook for the cut-over, with the measured pitfalls, is [docs/emr7-migration.md](docs/emr7-migration.md).
 
 ### What changed for Java 17 readiness
 

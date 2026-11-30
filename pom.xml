@@ -19,12 +19,16 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <java.version>1.8</java.version>
 
-    <!-- Versions pinned to EMR 5.36.x (Spark 2.4.8, HBase 1.4.13, Hadoop 2.10.1, Scala 2.11.12) -->
-    <scala.version>2.11.12</scala.version>
-    <scala.binary.version>2.11</scala.binary.version>
-    <spark.version>2.4.8</spark.version>
-    <hbase.version>1.4.13</hbase.version>
-    <hadoop.version>2.10.1</hadoop.version>
+    <!-- Versions pinned to EMR 7.14.0 (AWS application versions page): Spark 3.5.8, Hadoop 3.4.2, HBase 2.6.4,
+         ZooKeeper 3.9.3. Scala is not listed there; Spark 3.5 builds default to Scala 2.12. Measured by the emr7-pins CI
+         experiment before this cut-over. The previous cluster (EMR 5.36: Spark 2.4.8, Scala 2.11.12, HBase 1.4.13,
+         Hadoop 2.10.1) is rebuilt from the tag emr5-final. -->
+    <scala.version>2.12.18</scala.version>
+    <scala.binary.version>2.12</scala.binary.version>
+    <spark.version>3.5.8</spark.version>
+    <hbase.version>2.6.4</hbase.version>
+    <hadoop.version>3.4.2</hadoop.version>
+    <zookeeper.version>3.9.3</zookeeper.version>
     <spring.version>5.3.39</spring.version>
     <activiti.version>5.22.0</activiti.version>
     <jackson.version>2.15.4</jackson.version>
@@ -107,46 +111,4 @@
       </plugins>
     </pluginManagement>
   </build>
-
-  <profiles>
-    <profile>
-      <!-- Java 17 migration, HBase 2 client: mvn -Phbase-2 ... builds and tests with the HBase 2.5 client.
-           NOT what ships: the cluster (EMR 5.36) runs HBase 1.4.13 and a 2.x client cannot talk to a 1.x server
-           (measured, and documented by HBase). The profile proves the client against a 2.x server
-           (scripts/integration-test.sh with HBASE_LINE=2) so the switch is ready when the cluster moves. -->
-      <id>hbase-2</id>
-      <properties>
-        <hbase.version>2.5.10</hbase.version>
-        <zookeeper.version>3.5.7</zookeeper.version>
-      </properties>
-    </profile>
-    <profile>
-      <!-- Java 17 migration, Spark 3 / Scala 2.12: mvn -Pspark-3 ... builds and tests spark-job with Spark 3.5 and
-           Scala 2.12, the stack of an EMR 7 cluster (Spark 3.5.x, Scala 2.12, Hadoop 3.3.x, Corretto 17).
-           NOT what ships: the cluster (EMR 5.36) runs Spark 2.4.8 / Scala 2.11 and cannot run a Spark 3 jar.
-           Combine with -Phbase-2 (EMR 7 has HBase 2.4+): the target stack, run in CI as target-stack-jdk17. -->
-      <id>spark-3</id>
-      <properties>
-        <scala.version>2.12.18</scala.version>
-        <scala.binary.version>2.12</scala.binary.version>
-        <spark.version>3.5.5</spark.version>
-        <hadoop.version>3.3.6</hadoop.version>
-      </properties>
-    </profile>
-    <profile>
-      <!-- EMR 7.14.0 exactly (AWS application versions page, 2026-11-30): Spark 3.5.8, Hadoop 3.4.2, HBase 2.6.4,
-           ZooKeeper 3.9.3. Scala is not listed there; Spark 3.5 builds default to Scala 2.12.
-           Use it ON TOP of the others, and keep it last in this file so its pins win:
-             mvn -Phbase-2,spark-3,emr7 ...
-           An experiment to measure which of the cluster's exact versions work with this code (CI job emr7-pins);
-           the cut-over PR pins what was measured. NOT what ships. -->
-      <id>emr7</id>
-      <properties>
-        <spark.version>3.5.8</spark.version>
-        <hadoop.version>3.4.2</hadoop.version>
-        <hbase.version>2.6.4</hbase.version>
-        <zookeeper.version>3.9.3</zookeeper.version>
-      </properties>
-    </profile>
-  </profiles>
 </project>

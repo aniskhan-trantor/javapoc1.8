@@ -1,8 +1,9 @@
 # Runbook: moving the batch job to EMR 7 (Java 17, Spark 3.5, Scala 2.12, HBase 2.x)
 
-Status (2026-11-30): **prepared, not shipped.** The repository builds and tests the target stack behind opt-in Maven
-profiles and CI jobs, but everything that ships still targets the current cluster (EMR 5.36: Java 8, Spark 2.4.8,
-Scala 2.11, Hadoop 2.10.1, HBase 1.4.13). A Spark 3 jar cannot run on that cluster, and an HBase 2 client cannot talk to
+Status (2026-11-30): **a draft cut-over PR (branch `cutover/emr7`) has applied this runbook to EMR 7.14.0.** It must NOT
+be merged before the cluster is on EMR 7: after it, the build targets Spark 3.5 and an HBase 2 client, which the current
+cluster (EMR 5.36: Java 8, Spark 2.4.8, Scala 2.11, Hadoop 2.10.1, HBase 1.4.13) cannot run. Until then `main` still
+targets the old cluster and holds the opt-in profiles (`hbase-2`, `spark-3`, `emr7`) and CI jobs described below. A Spark 3 jar cannot run on that cluster, and an HBase 2 client cannot talk to
 its HBase 1.4 server. This file says what to do on the day the cluster moves. Nothing here changes the cluster itself:
 that is a decision and a job for its owners.
 
