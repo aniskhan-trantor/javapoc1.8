@@ -33,7 +33,7 @@ if [ "${SPARK3:-0}" = "1" ]; then PROFILES="${PROFILES:+$PROFILES,}spark-3"; fi
 MVN_PROFILE=()
 if [ -n "$PROFILES" ]; then MVN_PROFILE=("-P$PROFILES"); fi
 COMPOSE=(docker compose -f "$COMPOSE_FILE")
-CLASSES=(com.example.salesbatch.common.HBaseSalesRepositoryRealTest com.example.salesbatch.spark.SalesAggregatorHBaseTest)
+CLASSES=(com.example.salesbatch.common.HBaseSalesRepositoryRealTest com.example.salesbatch.spark.SalesAggregatorHBaseTest com.example.salesbatch.spark.SalesAggregatorDiagnosticTest) # TEMPORARY: the diagnostic of JAVAPOC-20
 MODULES=(common spark-job)
 
 # Only stop what this script started: a developer's own local stack (HBase, Spark) may already be running, and its
