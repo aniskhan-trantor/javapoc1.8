@@ -107,4 +107,17 @@
       </plugins>
     </pluginManagement>
   </build>
+
+  <profiles>
+    <profile>
+      <!-- Java 17 migration, HBase 2 client: mvn -Phbase-2 ... builds and tests with the HBase 2.5 client.
+           NOT what ships: the cluster (EMR 5.36) runs HBase 1.4.13 and a 2.x client cannot talk to a 1.x server
+           (measured, and documented by HBase). The profile proves the client against a 2.x server
+           (scripts/integration-test.sh with HBASE_LINE=2) so the switch is ready when the cluster moves. -->
+      <id>hbase-2</id>
+      <properties>
+        <hbase.version>2.5.10</hbase.version>
+      </properties>
+    </profile>
+  </profiles>
 </project>
