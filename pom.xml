@@ -117,6 +117,7 @@
       <id>hbase-2</id>
       <properties>
         <hbase.version>2.5.10</hbase.version>
+        <zookeeper.version>3.5.7</zookeeper.version>
       </properties>
     </profile>
   </profiles>

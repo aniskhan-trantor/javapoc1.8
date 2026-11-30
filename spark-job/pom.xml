@@ -145,6 +145,18 @@
             <exclusion><groupId>com.sun.jersey</groupId><artifactId>*</artifactId></exclusion>
           </exclusions>
         </dependency>
+        <dependency>
+          <!-- The HBase 2.5 client needs ZooKeeper 3.5+ (org.apache.zookeeper.client.ZKClientConfig). spark-core 2.4
+               brings ZooKeeper 3.4.6 and Maven would pick that one. NOTE for the cluster move: on the cluster Spark
+               supplies its own ZooKeeper, so this must be checked again against the new Spark and EMR release. -->
+          <groupId>org.apache.zookeeper</groupId>
+          <artifactId>zookeeper</artifactId>
+          <version>${zookeeper.version}</version>
+          <exclusions>
+            <exclusion><groupId>log4j</groupId><artifactId>log4j</artifactId></exclusion>
+            <exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-log4j12</artifactId></exclusion>
+          </exclusions>
+        </dependency>
       </dependencies>
     </profile>
   </profiles>
