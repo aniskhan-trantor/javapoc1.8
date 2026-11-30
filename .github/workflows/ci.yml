@@ -110,3 +110,26 @@ jobs:
         run: echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
       - name: Run the integration tests with the HBase 2 client against an HBase 2.x server
         run: HBASE_LINE=2 bash scripts/integration-test.sh
+
+  # Java 17 migration, the target stack of an EMR 7 cluster: JDK 17, Spark 3.5 / Scala 2.12 (-Pspark-3), the HBase 2.5
+  # client (-Phbase-2) against an HBase 2.x server. Preparation only: the cluster (EMR 5.36) runs Java 8, Spark 2.4
+  # and HBase 1.4 and cannot run this. Non-blocking and not required; when the cluster moves, make the profiles the
+  # default and this job the main spark-job test.
+  target-stack-jdk17:
+    name: target-stack-jdk17 (JDK 17, Spark 3.5, Scala 2.12, HBase 2.5 client)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Let the name HBase advertises (host.docker.internal) resolve to this machine
+        run: echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
+      - name: spark-job unit tests on JDK 17 with Spark 3.5 and Scala 2.12 (no HBase running, so its tests skip)
+        run: mvn -B test -Pspark-3,hbase-2 -pl common,spark-job -Dmaven.compiler.release=8
+      - name: The real batch path on the target stack (Spark 3.5 job, HBase 2.5 client, HBase 2.x server)
+        run: HBASE_LINE=2 SPARK3=1 MVN_EXTRA_ARGS=-Dmaven.compiler.release=8 bash scripts/integration-test.sh

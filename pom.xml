@@ -120,5 +120,18 @@
         <zookeeper.version>3.5.7</zookeeper.version>
       </properties>
     </profile>
+    <profile>
+      <!-- Java 17 migration, Spark 3 / Scala 2.12: mvn -Pspark-3 ... builds and tests spark-job with Spark 3.5 and
+           Scala 2.12, the stack of an EMR 7 cluster (Spark 3.5.x, Scala 2.12, Hadoop 3.3.x, Corretto 17).
+           NOT what ships: the cluster (EMR 5.36) runs Spark 2.4.8 / Scala 2.11 and cannot run a Spark 3 jar.
+           Combine with -Phbase-2 (EMR 7 has HBase 2.4+): the target stack, run in CI as target-stack-jdk17. -->
+      <id>spark-3</id>
+      <properties>
+        <scala.version>2.12.18</scala.version>
+        <scala.binary.version>2.12</scala.binary.version>
+        <spark.version>3.5.5</spark.version>
+        <hadoop.version>3.3.6</hadoop.version>
+      </properties>
+    </profile>
   </profiles>
 </project>
