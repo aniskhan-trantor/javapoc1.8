@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!-- Server-side config for the HBase 2.x container used by the HBase 2 client integration test
+     (docker-compose-hbase2.yml). Same as hbase-server-site.xml, plus the setting HBase 2 needs on a local
+     filesystem: its write-ahead logs want hflush/hsync, which the local filesystem does not offer. -->
+<configuration>
+  <property><name>hbase.cluster.distributed</name><value>true</value></property>
+  <property><name>hbase.rootdir</name><value>/hbase-data</value></property>
+  <property><name>hbase.zookeeper.quorum</name><value>localhost:2181</value></property>
+  <property><name>hbase.master.hostname</name><value>host.docker.internal</value></property>
+  <property><name>hbase.regionserver.hostname</name><value>host.docker.internal</value></property>
+  <property><name>hbase.unsafe.stream.capability.enforce</name><value>false</value></property>
+</configuration>

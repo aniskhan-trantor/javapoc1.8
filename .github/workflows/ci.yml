@@ -90,3 +90,23 @@ jobs:
         run: echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
       - name: Run the integration tests
         run: bash scripts/integration-test.sh
+
+  # Java 17 migration, HBase 2 client: the HBase 2.5 client (mvn -Phbase-2) against an HBase 2.x server. Preparation
+  # only: the cluster runs HBase 1.4.13 and a 2.x client cannot talk to it, so this does not change what ships.
+  # Non-blocking and not required; when the cluster moves to HBase 2.x, make -Phbase-2 the default.
+  integration-hbase2:
+    name: integration-hbase2 (HBase 2.5 client, 2.x server)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+      - name: Let the name HBase advertises (host.docker.internal) resolve to this machine
+        run: echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
+      - name: Run the integration tests with the HBase 2 client against an HBase 2.x server
+        run: HBASE_LINE=2 bash scripts/integration-test.sh

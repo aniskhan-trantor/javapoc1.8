@@ -13,7 +13,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-COMPOSE=(docker compose -f docker/local/docker-compose.yml)
+# HBASE_LINE=1 (default): the HBase 1.4 server and the HBase 1.4 client that ships.
+# HBASE_LINE=2: an HBase 2.x server and the HBase 2.5 client (mvn -Phbase-2), to prove the client migration against a
+# 2.x server. A 2.x client cannot talk to the 1.4 server of the real cluster, so this is a preparation, not what ships.
+HBASE_LINE="${HBASE_LINE:-1}"
+case "$HBASE_LINE" in
+  1) COMPOSE_FILE=docker/local/docker-compose.yml;        CONTAINER=sales-hbase;  MVN_PROFILE=() ;;
+  2) COMPOSE_FILE=docker/local/docker-compose-hbase2.yml; CONTAINER=sales-hbase2; MVN_PROFILE=(-Phbase-2) ;;
+  *) echo "HBASE_LINE must be 1 or 2" >&2; exit 2 ;;
+esac
+COMPOSE=(docker compose -f "$COMPOSE_FILE")
 CLASSES=(com.example.salesbatch.common.HBaseSalesRepositoryRealTest com.example.salesbatch.spark.SalesAggregatorHBaseTest)
 MODULES=(common spark-job)
 
@@ -27,8 +36,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if docker ps --format '{{.Names}}' | grep -qx sales-hbase; then
-  echo "== using the HBase that is already running (sales-hbase); it is left running"
+if docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+  echo "== using the HBase that is already running ($CONTAINER); it is left running"
 else
   echo "== starting HBase"
   "${COMPOSE[@]}" up -d hbase
@@ -45,7 +54,7 @@ while true; do
   [ "$ready" = "1" ] && break
   if [ "$SECONDS" -ge "$deadline" ]; then
     echo "HBase did not come up in time. Last container log lines:" >&2
-    docker logs --tail 30 sales-hbase >&2 || true
+    docker logs --tail 30 "$CONTAINER" >&2 || true
     exit 1
   fi
   sleep 3
@@ -58,8 +67,8 @@ if ! (exec 3<>/dev/tcp/host.docker.internal/16020) 2>/dev/null; then
   exit 2
 fi
 
-echo "== running the integration tests"
-mvn -B test -pl "$(IFS=,; echo "${MODULES[*]}")" \
+echo "== running the integration tests (HBase line $HBASE_LINE)"
+mvn -B test ${MVN_PROFILE[@]+"${MVN_PROFILE[@]}"} -pl "$(IFS=,; echo "${MODULES[*]}")" \
   -Dtest="$(IFS=,; echo "${CLASSES[*]}")" -DfailIfNoTests=false
 
 echo "== checking that nothing was skipped"
