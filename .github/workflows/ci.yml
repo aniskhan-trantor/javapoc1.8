@@ -130,6 +130,6 @@ jobs:
       - name: Let the name HBase advertises (host.docker.internal) resolve to this machine
         run: echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
       - name: spark-job unit tests on JDK 17 with Spark 3.5 and Scala 2.12 (no HBase running, so its tests skip)
-        run: mvn -B test -Pspark-3 -pl common,spark-job -Dmaven.compiler.release=8
+        run: mvn -B test -Pspark-3,hbase-2 -pl common,spark-job -Dmaven.compiler.release=8
       - name: The real batch path on the target stack (Spark 3.5 job, HBase 2.5 client, HBase 2.x server)
         run: HBASE_LINE=2 SPARK3=1 MVN_EXTRA_ARGS=-Dmaven.compiler.release=8 bash scripts/integration-test.sh
