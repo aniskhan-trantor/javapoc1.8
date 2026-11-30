@@ -18,6 +18,10 @@ cd "$(dirname "$0")/.."
 # 2.x server. A 2.x client cannot talk to the 1.4 server of the real cluster, so this is a preparation, not what ships.
 # SPARK3=1 adds the spark-3 profile: Spark 3.5 and Scala 2.12 (with HBASE_LINE=2 and JDK 17 this is the target stack
 # of an EMR 7 cluster). MVN_EXTRA_ARGS adds Maven arguments, e.g. -Dmaven.compiler.release=8 when running on JDK 17.
+# WARNING when switching profiles in one working copy: compiled classes depend on the HBase client version (HBase 2
+# removed methods that 1.4 code compiled against, giving NoSuchMethodError at run time) and on the Scala version, and
+# Maven reuses up-to-date classes. Run "mvn clean" in common and spark-job first. The script does not do it for you,
+# because it would delete spark-job/target/local-classpath.txt that the IDE debug setup needs.
 HBASE_LINE="${HBASE_LINE:-1}"
 PROFILES=""
 case "$HBASE_LINE" in
