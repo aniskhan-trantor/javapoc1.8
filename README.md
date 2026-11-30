@@ -522,6 +522,14 @@ mvn -B test -pl common,workflow-app -Dmaven.compiler.release=8
 
 `spark-job` uses Spark 2.4 (2.4.8) and Scala 2.11. Spark 2.4 reads class files with an old ASM, and its tests fail with "Unsupported class file major version" (55 on JDK 11, 61 on JDK 17). The target cluster, EMR 5.36, runs Java 8, so the job keeps running on Java 8 there. Moving it needs a newer Spark and an EMR release with Java 17, a decision outside this repository.
 
+### The target stack, and moving the cluster
+
+The whole stack for an EMR 7 cluster (JDK 17, Spark 3.5, Scala 2.12, HBase 2.x client) is prepared behind the opt-in
+Maven profiles `hbase-2` and `spark-3` and checked in CI (`integration-hbase2`, `target-stack-jdk17`), but it does not
+ship: the cluster (EMR 5.36) runs Java 8, Spark 2.4 and HBase 1.4, and an HBase 2 client cannot talk to an HBase 1 server.
+The steps for the day the cluster moves, and the pitfalls already measured, are in
+[docs/emr7-migration.md](docs/emr7-migration.md).
+
 ### What changed for Java 17 readiness
 
 - Spring 4.3 to Spring 5.3 (5.3.39): this fixed `workflow-app`'s errors on JDK 17.
